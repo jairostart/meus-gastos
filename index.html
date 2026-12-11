@@ -72,9 +72,14 @@ function mostrarSetup(msg) {
 }
 
 // #k=... no endereço (usado uma vez para configurar) ou #trocar para colar outro link
-var h = location.hash;
-if (/^#k=/.test(h)) { var k0 = keyFrom(h); if (k0) setKey(k0); history.replaceState(null, '', location.pathname + location.search); }
-if (h === '#trocar') { try { localStorage.removeItem(KEY_NAME); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); }
+function lerHash() {
+  var h = location.hash, mudou = false;
+  if (/^#k=/.test(h)) { var k0 = keyFrom(h); if (k0) { setKey(k0); mudou = true; } history.replaceState(null, '', location.pathname + location.search); }
+  if (h === '#trocar') { try { localStorage.removeItem(KEY_NAME); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); mudou = true; }
+  return mudou;
+}
+lerHash();
+window.addEventListener('hashchange', function () { if (lerHash()) location.reload(); });
 
 document.getElementById('ok').onclick = function () {
   var k = keyFrom(document.getElementById('lnk').value);
