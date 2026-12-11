@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111316">
+<meta name="robots" content="noindex">
+<title>Meus Gastos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meus Gastos">
+<style>
+  html,body{margin:0;height:100%;background:#111316;color:#e7e9ee;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#111316}
+  .box{max-width:420px;margin:0 auto;padding:48px 22px;box-sizing:border-box}
+  .box img{width:64px;height:64px;border-radius:14px}
+  h1{font-size:22px;margin:16px 0 8px}
+  p{line-height:1.45;color:#b7bcc7;font-size:15px}
+  textarea{width:100%;box-sizing:border-box;min-height:96px;border-radius:12px;border:1px solid #2d323c;background:#1a1d23;color:#e7e9ee;padding:12px;font-size:14px}
+  button{margin-top:12px;width:100%;padding:14px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-size:16px;font-weight:600}
+  .err{color:#f87171;font-size:14px;min-height:20px}
+  #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#9aa1ad;font-size:14px}
+  #load img{width:72px;height:72px;border-radius:16px;animation:p 1.4s ease-in-out infinite}
+  [hidden]{display:none!important}
+  @keyframes p{50%{opacity:.55;transform:scale(.96)}}
+</style>
+</head>
+<body>
+<div id="load" hidden><img src="icon-192.png" alt=""><div>Abrindo Meus Gastos…</div></div>
+
+<div class="box" id="setup" hidden>
+  <img src="icon-192.png" alt="">
+  <h1>Meus Gastos</h1>
+  <p>Na primeira vez, cole aqui o <b>link completo do seu app</b> (o que termina com <b>?k=…</b>). Ele fica guardado só neste aparelho.</p>
+  <textarea id="lnk" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+  <div class="err" id="err"></div>
+  <button id="ok">Abrir</button>
+</div>
+
+<iframe id="app" title="Meus Gastos" allow="clipboard-write; web-share"></iframe>
+
+<script>
+// Endereço do app (sem a chave). A chave nunca fica neste arquivo: vem do link que você cola
+// na primeira vez (ou de #k=... no endereço) e fica guardada só neste aparelho.
+var EXEC = 'https:\/\/script.google.com/macros/s/AKfycbznZzBXEMcpPIACd6S7Mn4xHeDbxf1tPR6o391cy7aCLjSvR1Ipd7Gwknpd3xbJlt0ENg/exec';
+var KEY_NAME = 'mg_chave';
+
+function getKey() { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } }
+function setKey(k) { try { localStorage.setItem(KEY_NAME, k); } catch (e) {} }
+function keyFrom(text) {
+  var m = String(text || '').match(/[?&#]k=([0-9a-fA-F]{20,})/);
+  if (m) return m[1];
+  m = String(text || '').trim().match(/^[0-9a-fA-F]{20,}$/);
+  return m ? m[0] : '';
+}
+
+function abrir(k) {
+  document.getElementById('setup').hidden = true;
+  document.getElementById('load').hidden = false;
+  var novo = /[?&]novo=1/.test(location.search) ? '&novo=1' : '';
+  var f = document.getElementById('app');
+  f.onload = function () { document.getElementById('load').hidden = true; f.style.display = 'block'; };
+  f.src = EXEC + '?k=' + encodeURIComponent(k) + novo;
+}
+
+function mostrarSetup(msg) {
+  document.getElementById('load').hidden = true;
+  document.getElementById('setup').hidden = false;
+  document.getElementById('err').textContent = msg || '';
+}
+
+// #k=... no endereço (usado uma vez para configurar) ou #trocar para colar outro link
+var h = location.hash;
+if (/^#k=/.test(h)) { var k0 = keyFrom(h); if (k0) setKey(k0); history.replaceState(null, '', location.pathname + location.search); }
+if (h === '#trocar') { try { localStorage.removeItem(KEY_NAME); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); }
+
+document.getElementById('ok').onclick = function () {
+  var k = keyFrom(document.getElementById('lnk').value);
+  if (!k) return mostrarSetup('Não achei a chave nesse link. Ele precisa terminar com ?k= seguido de letras e números.');
+  setKey(k); abrir(k);
+};
+
+if (getKey()) abrir(getKey()); else mostrarSetup();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
