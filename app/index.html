@@ -1060,7 +1060,25 @@ function render(){
   else if(S.view==='dash') v.innerHTML=viewDash();
   else v.innerHTML=viewCfg();
   bindView();
+  navMarca();
 }
+/* botão Voltar do celular: navega dentro do app */
+const NAV={key:null, volta:false};
+const navSnap=()=>({mg:1, v:S.view, p:S.cfgPage||null, c:S.dashCat||null, t:S.dashTab||null, f:JSON.parse(JSON.stringify(S.f||{}))});
+const navKey=s=>[s.v,s.p,s.c].join('|');
+function navMarca(){ try{ const s=navSnap(), k=navKey(s);
+  if(NAV.key===null || NAV.volta) history.replaceState(s,'');
+  else if(k!==NAV.key) history.pushState(s,'');
+  else history.replaceState(s,'');
+  NAV.key=k; NAV.volta=false; }catch(e){} }
+window.addEventListener('popstate',e=>{
+  const dlg=$('#dlg');
+  if(dlg && dlg.classList.contains('open')){ dlg.click(); history.pushState(navSnap(),''); return; }
+  if($('#sheetBg').style.display==='block'){ closeSheet(); history.pushState(navSnap(),''); return; }
+  const s=e.state; if(!s || !s.mg) return;
+  S.view=s.v; S.cfgPage=s.p; S.dashCat=s.c; if(s.t) S.dashTab=s.t; if(s.f) S.f=s.f; S.sel=null;
+  NAV.volta=true; render(); window.scrollTo(0,0);
+});
 function monthBar(){
   return `<div class="monthbar">
     <button class="iconbtn" data-act="mprev" aria-label="Mês anterior">‹</button>
